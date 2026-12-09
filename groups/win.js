@@ -312,9 +312,8 @@
   }
 
   /* ================= the slide, live on a display ================= */
-  function isDisplay() {
-    try { var c = JSON.parse(localStorage.getItem(HUB_KEY) || "null"); return !!(c && c.readonly); } catch (e) { return false; }
-  }
+  /* v165: no device is read-only any more */
+  function isDisplay() { return false; }
   function strHash(t) {
     var h = 5381;
     for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
@@ -352,8 +351,10 @@
   /* a failure here used to be swallowed, so a summary that could not
      be made on real lists was simply never sent, and nothing said why */
   var liveErr = "";
+  /* v164: every computer edits Walk to WIN, the display too: its own
+     changes make a summary like any device's, and the newest one goes out */
   function summarise() {
-    if (isDisplay() || !W) return;
+    if (!W) return;
     var roster = readRoster();
     var src = strHash((localStorage.getItem(KEY) || "") + "\u0001" + JSON.stringify(roster.map(function (r) { return [r.id, r.first, r.last, r.aka]; })));
     var mine = localStorage.getItem(MINE_KEY);
@@ -376,14 +377,17 @@
     var o; try { o = JSON.parse(localStorage.getItem(LIVE_KEY) || "null"); } catch (e) { o = null; }
     var lists = o && o.live && o.live.lists ? Object.keys(o.live.lists).length : 0;
     return { level: 1, display: isDisplay(), error: liveErr, at: o ? o.at : null, from: o ? o.from || "" : "",
-      lists: lists, drawing: isDisplay() && liveView() ? "summary" : "own lists" };
+      lists: lists, drawing: liveView() ? "summary" : "own lists" };
   }
   /* the summary, shaped as lists the slide already knows how to draw: each
      child placed by a fix, with no list lines to match */
   function liveView() {
-    if (!isDisplay()) return null;
     var o; try { o = JSON.parse(localStorage.getItem(LIVE_KEY) || "null"); } catch (e) { o = null; }
     if (!o || !o.live || !o.live.lists || typeof o.live.lists !== "object") return null;
+    /* v164: the newest summary is drawn on any computer, unless it is this
+       computer's own (then its own lists, which made it, are drawn) */
+    var me = (window.SuiteSync && window.SuiteSync.device) || "";
+    if (!o.from || o.from === me) return null;
     var v = { v: 1, me: o.live.me || "", teachers: o.live.teachers || {}, lists: {} };
     Object.keys(o.live.lists).forEach(function (id) {
       var x = o.live.lists[id];

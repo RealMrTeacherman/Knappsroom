@@ -27,7 +27,7 @@ render();
 openTabFromHash();
 if (mergeRes) setTimeout(() => toast((mergeRes.count
   ? "Merged " + mergeRes.count + " duplicate student" + (mergeRes.count === 1 ? "" : "s")
-  : "Took the ELD tag off " + mergeRes.renamed + " name" + (mergeRes.renamed === 1 ? "" : "s")) + " \u2014 see Setup"), 300);
+  : "Took the ELD tag off " + mergeRes.renamed + " name" + (mergeRes.renamed === 1 ? "" : "s")) + " — see Setup"), 300);
 initAssignmentKeys();
 initSync();
 /* groups the board sent while the gradebook was closed; and, while it
@@ -49,3 +49,13 @@ window.addEventListener("storage", e => {
 });
 initPWA();
 window.addEventListener("beforeunload", save);
+/* v158: speaking marks on Enter marks; loaded last, adds itself to the page */
+(function () { const s = document.createElement("script"); s.src = "gb-voice.js"; document.body.appendChild(s); })();
+/* v159: the calmer Enter marks, the Class grid tab and Find a student (gb-look.js).
+   It arrives after the first render, so it draws the open tab again, and
+   opens #grid if that is where the link pointed. */
+(function () {
+  const s = document.createElement("script"); s.src = "gb-look.js";
+  s.onload = () => { render(); if (location.hash.split("?")[0] === "#grid") openTabFromHash(); };
+  document.body.appendChild(s);
+})();
